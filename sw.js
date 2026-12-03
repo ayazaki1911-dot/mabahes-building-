@@ -1,0 +1,6 @@
+const C="mb-v9",A=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","manager.jpg"],EXT=["https://cdnjs.cloudflare.com/","https://www.gstatic.com/firebasejs/"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>c.add(u).catch(()=>{})))));self.skipWaiting()});
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
+async function netFirst(r){const c=await caches.open(C);try{const n=await Promise.race([fetch(r),new Promise((_,j)=>setTimeout(j,4000))]);if(n&&n.ok)c.put(r,n.clone());return n}catch(e){return(await c.match(r,{ignoreSearch:true}))||(r.mode==="navigate"?await c.match("index.html"):null)||new Response("",{status:504})}}
+async function cacheFirst(r){const c=await caches.open(C),m=await c.match(r);if(m)return m;const n=await fetch(r);if(n&&(n.ok||n.type==="opaque"))c.put(r,n.clone());return n}
+self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=r.url;if(u.startsWith(self.location.origin))e.respondWith(netFirst(r));else if(EXT.some(x=>u.startsWith(x)))e.respondWith(cacheFirst(r))});
